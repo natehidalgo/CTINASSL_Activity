@@ -79,3 +79,28 @@ export const inventoryProducts = [
   { id: 10, name: "Orange Juice 1L", category: "Beverages", unitPrice: 88, reorderLevel: 30,
     batches: [{ id: "b13", batchNo: "B-2412-14", qty: 45, expiry: inDays(60) }] },
 ];
+
+export const suppliers = [
+  { id: 1, name: "Golden Grains Trading", contact: "Maria Santos", phone: "0917 123 4567", email: "orders@goldengrains.example", products: "Jasmine Rice, Cooking Oil", active: true },
+  { id: 2, name: "Farmfresh Dairy", contact: "Jose Reyes", phone: "0918 234 5678", email: "sales@farmfresh.example", products: "Milk, Yogurt, Cheese", active: true },
+  { id: 3, name: "Pacific Foods", contact: "Ana Cruz", phone: "0919 345 6789", email: "hello@pacificfoods.example", products: "Canned Sardines, Canned Goods", active: true },
+  { id: 4, name: "Sunrise Beverages", contact: "Paolo Lim", phone: "0920 456 7890", email: "orders@sunrisebev.example", products: "Bottled Water, Orange Juice", active: true },
+  { id: 5, name: "CleanCare Distributors", contact: "Liza Tan", phone: "0921 567 8901", email: "sales@cleancare.example", products: "Shampoo, Soap", active: false },
+];
+
+export const purchaseOrders = [
+  { id: "o3", poNo: "PO-0003", supplierName: "Pacific Foods", date: inDays(-1), status: "Pending",
+    lines: [{ id: "l5", product: "Canned Sardines", qty: 120, unitCost: 20 }] },
+  { id: "o2", poNo: "PO-0002", supplierName: "Farmfresh Dairy", date: inDays(-3), status: "Approved",
+    lines: [
+      { id: "l3", product: "Fresh Milk 1L", qty: 60, unitCost: 70 },
+      { id: "l4", product: "Yogurt Cup 100g", qty: 40, unitCost: 25 },
+    ] },
+  { id: "o1", poNo: "PO-0001", supplierName: "Golden Grains Trading", date: inDays(-10), status: "Delivered",
+    lines: [
+      { id: "l1", product: "Jasmine Rice 5kg", qty: 50, unitCost: 200 },
+      { id: "l2", product: "Cooking Oil 1L", qty: 30, unitCost: 100 },
+    ] },
+  { id: "o4", poNo: "PO-0004", supplierName: "Sunrise Beverages", date: inDays(-20), status: "Cancelled",
+    lines: [{ id: "l6", product: "Bottled Water 500ml", qty: 200, unitCost: 12 }] },
+];

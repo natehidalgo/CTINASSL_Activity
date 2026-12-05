@@ -1,0 +1,53 @@
+.badge.info {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.modal.wide {
+  max-width: 620px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1.75rem 0 0.75rem;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #1f2937;
+}
+
+.section-head select {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  background: #fff;
+}
+
+.line-editor {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 0.5rem;
+}
+
+.line-editor input,
+.line-editor select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.total-row {
+  text-align: right;
+  font-size: 1rem;
+}
+
+.form .batch-table {
+  max-width: none;
+}
