@@ -44,3 +44,38 @@ export const totals = {
   inventoryValue: 482350,
   pendingOrders: 3,
 };
+
+export const inventoryProducts = [
+  { id: 1, name: "Jasmine Rice 5kg", category: "Grocery", unitPrice: 285, reorderLevel: 20,
+    batches: [
+      { id: "b1", batchNo: "B-2411-01", qty: 5, expiry: inDays(180) },
+      { id: "b2", batchNo: "B-2412-03", qty: 3, expiry: inDays(240) },
+    ] },
+  { id: 2, name: "Fresh Milk 1L", category: "Dairy", unitPrice: 98, reorderLevel: 30,
+    batches: [
+      { id: "b3", batchNo: "B-2411-02", qty: 10, expiry: inDays(2) },
+      { id: "b4", batchNo: "B-2412-05", qty: 22, expiry: inDays(9) },
+    ] },
+  { id: 3, name: "Cooking Oil 1L", category: "Grocery", unitPrice: 142, reorderLevel: 25,
+    batches: [{ id: "b5", batchNo: "B-2410-08", qty: 5, expiry: inDays(300) }] },
+  { id: 4, name: "Canned Sardines", category: "Canned Goods", unitPrice: 28, reorderLevel: 40,
+    batches: [{ id: "b6", batchNo: "B-2409-04", qty: 14, expiry: inDays(400) }] },
+  { id: 5, name: "Sliced Bread", category: "Grocery", unitPrice: 65, reorderLevel: 15,
+    batches: [{ id: "b7", batchNo: "B-2412-01", qty: 30, expiry: inDays(5) }] },
+  { id: 6, name: "Yogurt Cup 100g", category: "Dairy", unitPrice: 35, reorderLevel: 20,
+    batches: [
+      { id: "b8", batchNo: "B-2411-07", qty: 24, expiry: inDays(3) },
+      { id: "b9", batchNo: "B-2412-09", qty: 40, expiry: inDays(14) },
+    ] },
+  { id: 7, name: "Bottled Water 500ml", category: "Beverages", unitPrice: 18, reorderLevel: 100,
+    batches: [{ id: "b10", batchNo: "B-2411-20", qty: 260, expiry: inDays(365) }] },
+  { id: 8, name: "Shampoo 180ml", category: "Personal Care", unitPrice: 119, reorderLevel: 15,
+    batches: [] },
+  { id: 9, name: "Cheddar Cheese 200g", category: "Dairy", unitPrice: 112, reorderLevel: 12,
+    batches: [
+      { id: "b11", batchNo: "B-2411-15", qty: 10, expiry: inDays(12) },
+      { id: "b12", batchNo: "B-2412-11", qty: 8, expiry: inDays(30) },
+    ] },
+  { id: 10, name: "Orange Juice 1L", category: "Beverages", unitPrice: 88, reorderLevel: 30,
+    batches: [{ id: "b13", batchNo: "B-2412-14", qty: 45, expiry: inDays(60) }] },
+];
