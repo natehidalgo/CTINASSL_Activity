@@ -104,3 +104,16 @@ export const purchaseOrders = [
   { id: "o4", poNo: "PO-0004", supplierName: "Sunrise Beverages", date: inDays(-20), status: "Cancelled",
     lines: [{ id: "l6", product: "Bottled Water 500ml", qty: 200, unitCost: 12 }] },
 ];
+
+export const productInsights = {
+  "Jasmine Rice 5kg": { supplier: "Golden Grains Trading", leadTimeDays: 3, avgDailySales: 6, unitCost: 200 },
+  "Fresh Milk 1L": { supplier: "Farmfresh Dairy", leadTimeDays: 2, avgDailySales: 9, unitCost: 70 },
+  "Cooking Oil 1L": { supplier: "Golden Grains Trading", leadTimeDays: 3, avgDailySales: 7, unitCost: 100 },
+  "Canned Sardines": { supplier: "Pacific Foods", leadTimeDays: 5, avgDailySales: 6, unitCost: 20 },
+  "Sliced Bread": { supplier: "Golden Grains Trading", leadTimeDays: 2, avgDailySales: 10, unitCost: 45 },
+  "Yogurt Cup 100g": { supplier: "Farmfresh Dairy", leadTimeDays: 2, avgDailySales: 5, unitCost: 25 },
+  "Bottled Water 500ml": { supplier: "Sunrise Beverages", leadTimeDays: 3, avgDailySales: 40, unitCost: 12 },
+  "Shampoo 180ml": { supplier: "CleanCare Distributors", leadTimeDays: 7, avgDailySales: 2, unitCost: 85 },
+  "Cheddar Cheese 200g": { supplier: "Farmfresh Dairy", leadTimeDays: 2, avgDailySales: 0.5, unitCost: 80 },
+  "Orange Juice 1L": { supplier: "Sunrise Beverages", leadTimeDays: 3, avgDailySales: 6, unitCost: 60 },
+};

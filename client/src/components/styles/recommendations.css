@@ -1,0 +1,82 @@
+.recs .panel {
+  margin-bottom: 1rem;
+}
+
+.settings {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.settings input {
+  width: 110px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.settings input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.settings .hint {
+  flex: 1;
+  min-width: 220px;
+  margin: 0;
+}
+
+.check {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+.check:disabled {
+  cursor: not-allowed;
+}
+
+.supplier-note {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.summary-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+}
+
+.total-line td {
+  font-weight: 700;
+  border-top: 2px solid #e5e7eb;
+}
+
+.note summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #374151;
+}
+
+.note ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  color: #4b5563;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
