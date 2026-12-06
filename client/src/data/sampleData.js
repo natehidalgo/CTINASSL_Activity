@@ -117,3 +117,24 @@ export const productInsights = {
   "Cheddar Cheese 200g": { supplier: "Farmfresh Dairy", leadTimeDays: 2, avgDailySales: 0.5, unitCost: 80 },
   "Orange Juice 1L": { supplier: "Sunrise Beverages", leadTimeDays: 3, avgDailySales: 6, unitCost: 60 },
 };
+
+export const salesHistory = (() => {
+  const records = [];
+  for (let i = 0; i < 90; i++) {
+    const date = inDays(-i);
+    inventoryProducts.forEach((p) => {
+      const info = productInsights[p.name];
+      if (!info) return;
+      const factor = 0.7 + ((i * 3 + p.id * 5) % 7) / 10;
+      const units = Math.round(info.avgDailySales * factor);
+      records.push({
+        date,
+        product: p.name,
+        category: p.category,
+        units,
+        revenue: units * p.unitPrice,
+      });
+    });
+  }
+  return records;
+})();
