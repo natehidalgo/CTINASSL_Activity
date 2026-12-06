@@ -138,3 +138,15 @@ export const salesHistory = (() => {
   }
   return records;
 })();
+
+export const users = [
+  { id: 1, name: "Rafael Mendoza", email: "admin@store.example", role: "Admin", active: true, supplier: "", lastLogin: inDays(0) },
+  { id: 2, name: "Carla Dizon", email: "carla.dizon@store.example", role: "Store Manager", active: true, supplier: "", lastLogin: inDays(0) },
+  { id: 3, name: "Miguel Ramos", email: "miguel.ramos@store.example", role: "Store Manager", active: true, supplier: "", lastLogin: inDays(-1) },
+  { id: 4, name: "Joy Villanueva", email: "joy.villanueva@store.example", role: "Inventory Staff", active: true, supplier: "", lastLogin: inDays(0) },
+  { id: 5, name: "Ken Bautista", email: "ken.bautista@store.example", role: "Inventory Staff", active: true, supplier: "", lastLogin: inDays(-2) },
+  { id: 6, name: "Nina Flores", email: "nina.flores@store.example", role: "Inventory Staff", active: false, supplier: "", lastLogin: inDays(-45) },
+  { id: 7, name: "Maria Santos", email: "orders@goldengrains.example", role: "Supplier", active: true, supplier: "Golden Grains Trading", lastLogin: inDays(-3) },
+  { id: 8, name: "Jose Reyes", email: "sales@farmfresh.example", role: "Supplier", active: true, supplier: "Farmfresh Dairy", lastLogin: inDays(-5) },
+  { id: 9, name: "Ana Cruz", email: "hello@pacificfoods.example", role: "Supplier", active: true, supplier: "Pacific Foods", lastLogin: "" },
+];
