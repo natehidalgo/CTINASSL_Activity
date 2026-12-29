@@ -1,11 +1,10 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import "../styles/inventory.css";
-import { inventoryProducts } from "../../data/sampleData";
+import { api } from "../../api";
 
 const CATEGORIES = ["Grocery", "Dairy", "Canned Goods", "Beverages", "Personal Care"];
 
 const peso = (n) => "\u20B1" + Number(n).toLocaleString();
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const totalStock = (p) => p.batches.reduce((sum, b) => sum + b.qty, 0);
 
@@ -61,12 +60,20 @@ function ProductForm({ product, onSave, onCancel }) {
     batchNo: "",
     expiry: "",
   });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    onSave(form);
+    setBusy(true);
+    setError("");
+    const message = await onSave(form);
+    if (message) {
+      setError(message);
+      setBusy(false);
+    }
   };
 
   return (
@@ -114,10 +121,12 @@ function ProductForm({ product, onSave, onCancel }) {
         </>
       )}
 
+      {error && <p className="form-error">{error}</p>}
+
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn primary">
-          {editing ? "Save changes" : "Add product"}
+        <button type="submit" className="btn primary" disabled={busy}>
+          {busy ? "Saving..." : editing ? "Save changes" : "Add product"}
         </button>
       </div>
     </form>
@@ -129,16 +138,23 @@ function StockForm({ product, mode, onSave, onCancel }) {
   const [batchNo, setBatchNo] = useState("");
   const [expiry, setExpiry] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const available = totalStock(product);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const amount = Number(qty);
     if (mode === "out" && amount > available) {
       setError(`Only ${available} in stock.`);
       return;
     }
-    onSave({ qty: amount, batchNo: batchNo.trim(), expiry });
+    setBusy(true);
+    setError("");
+    const message = await onSave({ qty: amount, batchNo: batchNo.trim(), expiry });
+    if (message) {
+      setError(message);
+      setBusy(false);
+    }
   };
 
   return (
@@ -174,8 +190,8 @@ function StockForm({ product, mode, onSave, onCancel }) {
 
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn primary">
-          {mode === "in" ? "Add stock" : "Remove stock"}
+        <button type="submit" className="btn primary" disabled={busy}>
+          {busy ? "Saving..." : mode === "in" ? "Add stock" : "Remove stock"}
         </button>
       </div>
     </form>
@@ -183,14 +199,49 @@ function StockForm({ product, mode, onSave, onCancel }) {
 }
 
 function Inventory() {
-  const [products, setProducts] = useState(inventoryProducts);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [actionError, setActionError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [status, setStatus] = useState("All");
   const [expandedId, setExpandedId] = useState(null);
   const [modal, setModal] = useState(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getProducts()
+      .then((data) => {
+        if (!cancelled) {
+          setProducts(data);
+          setLoadError("");
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError("Could not load products. Is the server running on port 5000?");
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const retry = () => {
+    setLoading(true);
+    setLoadError("");
+    setReloadKey((k) => k + 1);
+  };
+
   const closeModal = () => setModal(null);
+
+  const replaceProduct = (updated) =>
+    setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
 
   const filtered = useMemo(
     () =>
@@ -203,7 +254,7 @@ function Inventory() {
     [products, search, category, status]
   );
 
-  const saveProduct = (form) => {
+  const saveProduct = async (form) => {
     const base = {
       name: form.name.trim(),
       category: form.category,
@@ -211,55 +262,59 @@ function Inventory() {
       reorderLevel: Number(form.reorderLevel),
     };
 
-    if (modal.product) {
-      setProducts((prev) =>
-        prev.map((p) => (p.id === modal.product.id ? { ...p, ...base } : p))
-      );
-    } else {
-      const batches =
-        Number(form.qty) > 0
-          ? [{ id: uid(), batchNo: form.batchNo.trim() || "B-NEW", qty: Number(form.qty), expiry: form.expiry }]
-          : [];
-      setProducts((prev) => [{ id: uid(), ...base, batches }, ...prev]);
+    try {
+      if (modal.product) {
+        const updated = await api.updateProduct(modal.product.id, base);
+        replaceProduct(updated);
+      } else {
+        const created = await api.createProduct(base);
+        setProducts((prev) => [created, ...prev]);
+        if (Number(form.qty) > 0) {
+          const withStock = await api.stockIn(created.id, {
+            batchNo: form.batchNo.trim() || "B-NEW",
+            qty: Number(form.qty),
+            expiry: form.expiry,
+          });
+          replaceProduct(withStock);
+        }
+      }
+      closeModal();
+      return null;
+    } catch (err) {
+      return err.message;
     }
-    closeModal();
   };
 
-  const stockIn = ({ qty, batchNo, expiry }) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id !== modal.product.id) return p;
-        const existing = p.batches.find((b) => b.batchNo === batchNo);
-        const batches = existing
-          ? p.batches.map((b) => (b.id === existing.id ? { ...b, qty: b.qty + qty } : b))
-          : [...p.batches, { id: uid(), batchNo, qty, expiry }];
-        return { ...p, batches };
-      })
-    );
-    closeModal();
+  const stockIn = async ({ qty, batchNo, expiry }) => {
+    try {
+      const updated = await api.stockIn(modal.product.id, { batchNo, qty, expiry });
+      replaceProduct(updated);
+      closeModal();
+      return null;
+    } catch (err) {
+      return err.message;
+    }
   };
 
-  const stockOut = ({ qty }) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id !== modal.product.id) return p;
-        let remaining = qty;
-        const batches = sortFefo(p.batches)
-          .map((b) => {
-            const take = Math.min(b.qty, remaining);
-            remaining -= take;
-            return { ...b, qty: b.qty - take };
-          })
-          .filter((b) => b.qty > 0);
-        return { ...p, batches };
-      })
-    );
-    closeModal();
+  const stockOut = async ({ qty }) => {
+    try {
+      const updated = await api.stockOut(modal.product.id, { qty });
+      replaceProduct(updated);
+      closeModal();
+      return null;
+    } catch (err) {
+      return err.message;
+    }
   };
 
-  const deleteProduct = (p) => {
-    if (window.confirm(`Delete "${p.name}"?`)) {
+  const deleteProduct = async (p) => {
+    if (!window.confirm(`Delete "${p.name}"?`)) return;
+    try {
+      await api.deleteProduct(p.id);
       setProducts((prev) => prev.filter((x) => x.id !== p.id));
+      setActionError("");
+    } catch (err) {
+      setActionError(err.message);
     }
   };
 
@@ -270,145 +325,171 @@ function Inventory() {
           <h1>Inventory</h1>
           <p className="muted">Manage products and stock batches</p>
         </div>
-        <button className="btn primary" onClick={() => setModal({ type: "product" })}>
+        <button
+          className="btn primary"
+          disabled={loading || Boolean(loadError)}
+          onClick={() => setModal({ type: "product" })}
+        >
           + Add Product
         </button>
       </div>
 
-      <div className="toolbar">
-        <input
-          className="search"
-          placeholder="Search products..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="All">All categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="All">All statuses</option>
-          <option value="in">In Stock</option>
-          <option value="low">Low Stock</option>
-          <option value="out">Out of Stock</option>
-        </select>
-      </div>
+      {actionError && (
+        <div className="notice error">
+          <span>{actionError}</span>
+          <button onClick={() => setActionError("")} aria-label="Dismiss">
+            &times;
+          </button>
+        </div>
+      )}
 
-      <p className="muted small">
-        Showing {filtered.length} of {products.length} products
-      </p>
+      {loading && <p className="muted">Loading products...</p>}
 
-      <div className="panel">
-        <table>
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Stock</th>
-              <th>Reorder Level</th>
-              <th>Unit Price</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={7} className="empty">No products match your filters.</td>
-              </tr>
-            )}
+      {!loading && loadError && (
+        <div className="notice error">
+          <span>{loadError}</span>
+          <button className="btn small" onClick={retry}>Retry</button>
+        </div>
+      )}
 
-            {filtered.map((p) => {
-              const open = expandedId === p.id;
-              const st = getStatus(p);
-              return (
-                <Fragment key={p.id}>
-                  <tr
-                    className="product-row"
-                    onClick={() => setExpandedId(open ? null : p.id)}
-                  >
-                    <td>
-                      <span className="chevron">{open ? "\u25BE" : "\u25B8"}</span>{" "}
-                      <strong>{p.name}</strong>
-                    </td>
-                    <td>{p.category}</td>
-                    <td>{totalStock(p)}</td>
-                    <td>{p.reorderLevel}</td>
-                    <td>{peso(p.unitPrice)}</td>
-                    <td>
-                      <span className={STATUS_CLASS[st]}>{STATUS_LABEL[st]}</span>
-                    </td>
-                    <td className="actions" onClick={(e) => e.stopPropagation()}>
-                      <button className="btn small" onClick={() => setModal({ type: "in", product: p })}>
-                        Stock In
-                      </button>
-                      <button
-                        className="btn small"
-                        disabled={totalStock(p) === 0}
-                        onClick={() => setModal({ type: "out", product: p })}
-                      >
-                        Stock Out
-                      </button>
-                      <button className="btn small" onClick={() => setModal({ type: "product", product: p })}>
-                        Edit
-                      </button>
-                      <button className="btn small danger" onClick={() => deleteProduct(p)}>
-                        Delete
-                      </button>
-                    </td>
+      {!loading && !loadError && (
+        <>
+          <div className="toolbar">
+            <input
+              className="search"
+              placeholder="Search products..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="All">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="All">All statuses</option>
+              <option value="in">In Stock</option>
+              <option value="low">Low Stock</option>
+              <option value="out">Out of Stock</option>
+            </select>
+          </div>
+
+          <p className="muted small">
+            Showing {filtered.length} of {products.length} products
+          </p>
+
+          <div className="panel">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Stock</th>
+                  <th>Reorder Level</th>
+                  <th>Unit Price</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="empty">No products match your filters.</td>
                   </tr>
+                )}
 
-                  {open && (
-                    <tr className="batch-row">
-                      <td colSpan={7}>
-                        <strong>Batches (FEFO order)</strong>
-                        {p.batches.length === 0 ? (
-                          <p className="muted small">No stock on hand.</p>
-                        ) : (
-                          <table className="batch-table">
-                            <thead>
-                              <tr>
-                                <th>Batch no.</th>
-                                <th>Quantity</th>
-                                <th>Expiry</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {sortFefo(p.batches).map((b) => {
-                                const days = b.expiry ? daysLeft(b.expiry) : null;
-                                return (
-                                  <tr key={b.id}>
-                                    <td>{b.batchNo}</td>
-                                    <td>{b.qty}</td>
-                                    <td>
-                                      {b.expiry ? (
-                                        <>
-                                          {b.expiry}{" "}
-                                          <span className={expiryClass(days)}>
-                                            {days} day{days === 1 ? "" : "s"}
-                                          </span>
-                                        </>
-                                      ) : (
-                                        <span className="muted">No expiry</span>
-                                      )}
-                                    </td>
+                {filtered.map((p) => {
+                  const open = expandedId === p.id;
+                  const st = getStatus(p);
+                  return (
+                    <Fragment key={p.id}>
+                      <tr
+                        className="product-row"
+                        onClick={() => setExpandedId(open ? null : p.id)}
+                      >
+                        <td>
+                          <span className="chevron">{open ? "\u25BE" : "\u25B8"}</span>{" "}
+                          <strong>{p.name}</strong>
+                        </td>
+                        <td>{p.category}</td>
+                        <td>{totalStock(p)}</td>
+                        <td>{p.reorderLevel}</td>
+                        <td>{peso(p.unitPrice)}</td>
+                        <td>
+                          <span className={STATUS_CLASS[st]}>{STATUS_LABEL[st]}</span>
+                        </td>
+                        <td className="actions" onClick={(e) => e.stopPropagation()}>
+                          <button className="btn small" onClick={() => setModal({ type: "in", product: p })}>
+                            Stock In
+                          </button>
+                          <button
+                            className="btn small"
+                            disabled={totalStock(p) === 0}
+                            onClick={() => setModal({ type: "out", product: p })}
+                          >
+                            Stock Out
+                          </button>
+                          <button className="btn small" onClick={() => setModal({ type: "product", product: p })}>
+                            Edit
+                          </button>
+                          <button className="btn small danger" onClick={() => deleteProduct(p)}>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+
+                      {open && (
+                        <tr className="batch-row">
+                          <td colSpan={7}>
+                            <strong>Batches (FEFO order)</strong>
+                            {p.batches.length === 0 ? (
+                              <p className="muted small">No stock on hand.</p>
+                            ) : (
+                              <table className="batch-table">
+                                <thead>
+                                  <tr>
+                                    <th>Batch no.</th>
+                                    <th>Quantity</th>
+                                    <th>Expiry</th>
                                   </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        )}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                                </thead>
+                                <tbody>
+                                  {sortFefo(p.batches).map((b) => {
+                                    const days = b.expiry ? daysLeft(b.expiry) : null;
+                                    return (
+                                      <tr key={b.batchNo}>
+                                        <td>{b.batchNo}</td>
+                                        <td>{b.qty}</td>
+                                        <td>
+                                          {b.expiry ? (
+                                            <>
+                                              {b.expiry}{" "}
+                                              <span className={expiryClass(days)}>
+                                                {days} day{days === 1 ? "" : "s"}
+                                              </span>
+                                            </>
+                                          ) : (
+                                            <span className="muted">No expiry</span>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       {modal && modal.type === "product" && (
         <Modal title={modal.product ? "Edit Product" : "Add Product"} onClose={closeModal}>
